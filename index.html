@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantum Fronts</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  html, body { overflow-x: hidden; }
+  
+  body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at center, #0a0a2e 0%, #000010 100%);
+    color: #fff;
+    padding: 15px;
+    position: relative;
+  }
+
+  .quantum-bg {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .atom {
+    position: absolute;
+    width: 300px; height: 300px;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 0.25;
+  }
+  .nucleus {
+    position: absolute;
+    width: 30px; height: 30px;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, #ff00ff, #8a2be2);
+    border-radius: 50%;
+    box-shadow: 0 0 40px #ff00ff, 0 0 80px #8a2be2;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.2); }
+  }
+  .orbit {
+    position: absolute;
+    top: 50%; left: 50%;
+    border: 1px solid rgba(0, 255, 255, 0.3);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .orbit1 { width: 150px; height: 150px; animation: rotate1 4s linear infinite; }
+  .orbit2 { width: 220px; height: 220px; animation: rotate2 6s linear infinite; transform: translate(-50%, -50%) rotate(60deg); }
+  .orbit3 { width: 290px; height: 290px; animation: rotate3 8s linear infinite; transform: translate(-50%, -50%) rotate(-60deg); }
+  @keyframes rotate1 { to { transform: translate(-50%, -50%) rotate(360deg); } }
+  @keyframes rotate2 { to { transform: translate(-50%, -50%) rotate(420deg); } }
+  @keyframes rotate3 { to { transform: translate(-50%, -50%) rotate(300deg); } }
+  .electron {
+    position: absolute;
+    width: 12px; height: 12px;
+    background: radial-gradient(circle, #00ffff, #0088ff);
+    border-radius: 50%;
+    box-shadow: 0 0 15px #00ffff, 0 0 30px #00ffff;
+    top: -6px; left: 50%;
+    transform: translateX(-50%);
+  }
+  .electron::after {
+    content: '';
+    position: absolute;
+    width: 4px; height: 4px;
+    background: #fff;
+    border-radius: 50%;
+    top: 2px; left: 2px;
+  }
+  .star {
+    position: absolute;
+    background: #fff;
+    border-radius: 50%;
+    animation: twinkle 3s ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+  }
+
+  .container { max-width: 1300px; margin: 0 auto; position: relative; z-index: 1; }
+
+  header {
+    text-align: center;
+    padding: 25px 15px;
+    margin-bottom: 20px;
+    background: rgba(10, 10, 46, 0.7);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    border: 2px solid rgba(138, 43, 226, 0.5);
+    box-shadow: 0 0 30px rgba(138, 43, 226, 0.4);
+  }
+  header h1 {
+    font-size: clamp(1.8em, 6vw, 3em);
+    background: linear-gradient(90deg, #ff00ff, #00ffff, #ff00ff);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shine 3s linear infinite;
+    letter-spacing: 2px;
+  }
+  @keyframes shine { to { background-position: 200% center; } }
+  header p { color: #b0b0ff; margin-top: 8px; font-size: clamp(0.9em, 2.5vw, 1.1em); }
+
+  .input-section {
+    background: rgba(10, 10, 46, 0.7);
+    backdrop-filter: blur(10px);
+    padding: 20px;
+    border-radius: 15px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(0, 255, 255, 0.3);
+  }
+  .input-section label {
+    display: block;
+    margin-bottom: 10px;
+    color: #00ffff;
+    font-weight: bold;
+    font-size: clamp(0.9em, 2.5vw, 1em);
+  }
+  textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 12px;
+    background: rgba(0,0,0,0.5);
+    border: 2px solid rgba(138, 43, 226, 0.5);
+    border-radius: 10px;
+    color: #fff;
+    font-size: 1em;
+    resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: #00ffff; box-shadow: 0 0 15px rgba(0,255,255,0.5); }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .send-btn, .clear-btn {
+    flex: 1;
+    min-width: 120px;
+    padding: 12px 20px;
+    color: #fff;
+    border: none;
+    border-radius: 25px;
+    font-size: 1em;
+    font-weight: bold;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.3s;
+  }
+  .send-btn { background: linear-gradient(90deg, #ff00ff, #8a2be2); }
+  .clear-btn { background: linear-gradient(90deg, #ff4444, #aa0000); }
+  .send-btn:hover, .clear-btn:hover { transform: scale(1.03); box-shadow: 0 0 20px rgba(255,0,255,0.6); }
+
+  .fronts-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .front-card {
+    background: rgba(10, 10, 46, 0.7);
+    backdrop-filter: blur(10px);
+    padding: 15px;
+    border-radius: 15px;
+    border: 1px solid rgba(138, 43, 226, 0.4);
+    transition: all 0.3s;
+  }
+  .front-card:hover {
+    border-color: #00ffff;
+    box-shadow: 0 0 20px rgba(0,255,255,0.3);
+    transform: translateY(-2px);
+  }
+  .front-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .front-number {
+    background: linear-gradient(135deg, #ff00ff, #8a2be2);
+    color: #fff;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.9em;
+    flex-shrink: 0;
+    box-shadow: 0 0 10px rgba(255,0,255,0.5);
+  }
+  .front-name-input {
+    flex: 1;
+    min-width: 120px;
+    padding: 6px 10px;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(138, 43, 226, 0.5);
+    border-radius: 8px;
+    color: #fff;
+    font-size: 0.95em;
+  }
+  .front-name-input:focus { outline: none; border-color: #00ffff; }
+  .front-preview {
+    background: rgba(0,0,0,0.5);
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    min-height: 45px;
+    word-break: break-word;
+    font-size: clamp(1em, 3vw, 1.15em);
+    color: #e0e0ff;
+    border-left: 3px solid #00ffff;
+    line-height: 1.5;
+  }
+  .copy-btn {
+    padding: 8px 18px;
+    background: linear-gradient(90deg, #00ffff, #0088ff);
+    color: #000;
+    border: none;
+    border-radius: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-size: 0.9em;
+  }
+  .copy-btn:hover { transform: scale(1.05); box-shadow: 0 0 15px rgba(0,255,255,0.5); }
+  .copy-btn.copied { background: linear-gradient(90deg, #00ff88, #00cc66); }
+
+  footer {
+    text-align: center;
+    margin-top: 30px;
+    padding: 18px;
+    background: rgba(10, 10, 46, 0.7);
+    backdrop-filter: blur(10px);
+    border-radius: 15px;
+    border: 1px solid rgba(138, 43, 226, 0.4);
+  }
+  footer p {
+    font-size: clamp(1em, 3vw, 1.2em);
+    background: linear-gradient(90deg, #ff00ff, #00ffff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: bold;
+    letter-spacing: 2px;
+  }
+
+  @media (min-width: 500px) {
+    .fronts-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 900px) {
+    .fronts-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (min-width: 1200px) {
+    .fronts-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="quantum-bg">
+  <div class="atom">
+    <div class="nucleus"></div>
+    <div class="orbit orbit1"><div class="electron"></div></div>
+    <div class="orbit orbit2"><div class="electron"></div></div>
+    <div class="orbit orbit3"><div class="electron"></div></div>
+  </div>
+</div>
+
+<div class="container">
+  <header>
+    <h1>✨ Quantum Fronts ✨</h1>
+    <p>50 beautiful font styles</p>
+  </header>
+
+  <div class="input-section">
+    <label for="mainInput">Type the text you want to change:</label>
+    <textarea id="mainInput" placeholder="Type anything here..."></textarea>
+    <div class="btn-row">
+      <button class="send-btn" onclick="applyAll()">🚀 SEND</button>
+      <button class="clear-btn" onclick="clearAll()">🗑️ CLEAR</button>
+    </div>
+  </div>
+
+  <div class="fronts-grid" id="frontsGrid"></div>
+
+  <footer>
+    <p>OWNER — QUANTUM GUY</p>
+  </footer>
+</div>
+
+<script>
+// Optimized starfield
+(function(){
+  const bg = document.querySelector('.quantum-bg');
+  const fragment = document.createDocumentFragment();
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2 + 1;
+    s.style.width = size + 'px';
+    s.style.height = size + 'px';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.animationDelay = Math.random() * 3 + 's';
+    fragment.appendChild(s);
+  }
+  bg.appendChild(fragment);
+})();
+
+// Font helpers
+const upperA = 'A'.charCodeAt(0), lowerA = 'a'.charCodeAt(0);
+
+function buildMap(startUpper, startLower) {
+  const m = {};
+  for (let i = 0; i < 26; i++) {
+    m[String.fromCharCode(upperA + i)] = String.fromCodePoint(startUpper + i);
+    m[String.fromCharCode(lowerA + i)] = String.fromCodePoint(startLower + i);
+  }
+  return m;
+}
+
+const digitBold = {'0':'𝟎','1':'𝟏','2':'𝟐','3':'𝟑','4':'𝟒','5':'𝟓','6':'𝟔','7':'𝟕','8':'𝟖','9':'𝟗'};
+const digitSansBold = {'0':'𝟬','1':'𝟭','2':'𝟮','3':'𝟯','4':'𝟰','5':'𝟱','6':'𝟲','7':'𝟳','8':'𝟴','9':'𝟵'};
+const digitMono = {'0':'０','1':'１','2':'２','3':'３','4':'４','5':'５','6':'６','7':'７','8':'８','9':'９'};
+const digitCircled = {'0':'⓪','1':'①','2':'②','3':'③','4':'④','5':'⑤','6':'⑥','7':'⑦','8':'⑧','9':'⑨'};
+const digitSquared = {'0':'🄁','1':'🄂','2':'🄃','3':'🄄','4':'🄅','5':'🄆','6':'🄇','7':'🄈','8':'🄉','9':'🄊'};
+const digitFullwidth = {'0':'０','1':'１','2':'２','3':'３','4':'４','5':'５','6':'６','7':'７','8':'８','9':'９'};
+const digitTiny = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const digitSub = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉'};
+
+const oldEnglishMap = {
+  'a':'ą','b':'ҍ','c':'ç','d':'ժ','e':'ҽ','f':'ƒ','g':'ց','h':'հ',
+  'i':'ì','j':'ʝ','k':'ҟ','l':'ĺ','m':'ʍ','n':'ղ','o':'օ','p':'ք',
+  'q':'զ','r':'ɾ','s':'ʂ','t':'է','u':'մ','v':'ט','w':'ա','x':'×',
+  'y':'վ','z':'Հ',
+  'A':'Ⱥ','B':'β','C':'↻','D':'↺','E':'Ɛ','F':'Ƒ','G':'Ɠ','H':'Ħ',
+  'I':'Ɩ','J':'Ƙ','K':'Ҡ','L':'Ⱡ','M':'Ɱ','N':'Ɲ','O':'Ɵ','P':'Ƥ',
+  'Q':'Ɋ','R':'Ʀ','S':'Ȿ','T':'Ŧ','U':'ᵾ','V':'Ʌ','W':'Ƿ','X':'⨯',
+  'Y':'Ɏ','Z':'Ƶ',
+  '0':'⓪','1':'①','2':'②','3':'③','4':'④','5':'⑤','6':'⑥','7':'⑦','8':'⑧','9':'⑨'
+};
+
+const tinyMap = {
+  'a':'ᵃ','b':'ᵇ','c':'ᶜ','d':'ᵈ','e':'ᵉ','f':'ᶠ','g':'ᵍ','h':'ʰ',
+  'i':'ⁱ','j':'ʲ','k':'ᵏ','l':'ˡ','m':'ᵐ','n':'ⁿ','o':'ᵒ','p':'ᵖ',
+  'q':'۹','r':'ʳ','s':'ˢ','t':'ᵗ','u':'ᵘ','v':'ᵛ','w':'ʷ','x':'ˣ',
+  'y':'ʸ','z':'ᶻ',
+  'A':'ᴬ','B':'ᴮ','C':'ᶜ','D':'ᴰ','E':'ᴱ','F':'ᶠ','G':'ᴳ','H':'ᴴ',
+  'I':'ᴵ','J':'ᴶ','K':'ᴷ','L':'ᴸ','M':'ᴹ','N':'ᴺ','O':'ᴼ','P':'ᴾ',
+  'Q':'Q','R':'ᴿ','S':'ˢ','T':'ᵀ','U':'ᵁ','V':'ⱽ','W':'ᵂ','X':'ˣ',
+  'Y':'ʸ','Z':'ᶻ',
+  ...digitTiny
+};
+
+const subMap = {
+  'a':'ₐ','e':'ₑ','h':'ₕ','i':'ᵢ','j':'ⱼ','k':'ₖ','l':'ₗ','m':'ₘ',
+  'n':'ₙ','o':'ₒ','p':'ₚ','r':'ᵣ','s':'ₛ','t':'ₜ','u':'ᵤ','v':'ᵥ',
+  'x':'ₓ',
+  ...digitSub
+};
+
+function hearts(text) {
+  return text.split('').map(c => {
+    const code = c.charCodeAt(0);
+    if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) return c + '♥';
+    if (code >= 48 && code <= 57) return c + '♥';
+    return c;
+  }).join('');
+}
+
+function stars(text) {
+  return text.split('').map(c => {
+    const code = c.charCodeAt(0);
+    if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) return c + '★';
+    if (code >= 48 && code <= 57) return c + '★';
+    return c;
+  }).join('');
+}
+
+function wide(text) {
+  return text.split('').join(' ');
+}
+
+function inverted(text) {
+  const map = {
+    'a':'ɐ','b':'q','c':'ɔ','d':'p','e':'ǝ','f':'ɟ','g':'ƃ','h':'ɥ',
+    'i':'ᴉ','j':'ɾ','k':'ʞ','l':'l','m':'ɯ','n':'u','o':'o','p':'d',
+    'q':'b','r':'ɹ','s':'s','t':'ʇ','u':'n','v':'ʌ','w':'ʍ','x':'x',
+    'y':'ʎ','z':'z',
+    'A':'∀','B':'q','C':'Ɔ','D':'p','E':'Ǝ','F':'Ⅎ','G':'⅁','H':'H',
+    'I':'I','J':'ɾ','K':'ʞ','L':'˥','M':'W','N':'N','O':'O','P':'Ԁ',
+    'Q':'Q','R':'ɹ','S':'S','T':'⊥','U':'∩','V':'Λ','W':'M','X':'X',
+    'Y':'⅄','Z':'Z',
+    '.':'˙',',':"'",'?':'¿','!':'¡',
+    '0':'0','1':'Ɩ','2':'ᄅ','3':'Ɛ','4':'ㄣ','5':'ϛ','6':'9','7':'ㄥ','8':'8','9':'6'
+  };
+  return text.split('').map(c => map[c] || c).reverse().join('');
+}
+
+function dotted(text) {
+  return text.split('').map(c => c + '\u0308').join('');
+}
+
+function crosshatch(text) {
+  return text.split('').map(c => c + '\u0337').join('');
+}
+
+function arrows(text) {
+  const map = {
+    'a':'α','b':'→','c':'←','d':'↔','e':'ε','f':'↑','g':'↓','h':'↕',
+    'i':'ι','j':'↗','k':'↘','l':'↙','m':'μ','n':'↖','o':'⊙','p':'π',
+    'q':'θ','r':'ρ','s':'σ','t':'τ','u':'υ','v':'ν','w':'ω','x':'χ',
+    'y':'ψ','z':'ζ',
+    'A':'Α','B':'Β','C':'↻','D':'↺','E':'Ε','F':'Φ','G':'Γ','H':'Η',
+    'I':'Ι','J':'↯','K':'Κ','L':'Λ','M':'Μ','N':'Ν','O':'◎','P':'Π',
+    'Q':'Θ','R':'Ρ','S':'Σ','T':'Τ','U':'Υ','V':'∇','W':'Ω','X':'Χ',
+    'Y':'Ψ','Z':'Ζ',
+    '0':'⓪','1':'➀','2':'➁','3':'➂','4':'➃','5':'➄','6':'➅','7':'➆','8':'➇','9':'➈'
+  };
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function roman(text) {
+  const map = {
+    'a':'Ä','b':'Ḃ','c':'Ċ','d':'Ḋ','e':'Ė','f':'Ḟ','g':'Ġ','h':'Ḣ',
+    'i':'İ','j':'J','k':'Ḱ','l':'Ŀ','m':'Ṁ','n':'Ṅ','o':'Ȯ','p':'Ṗ',
+    'q':'Q','r':'Ṙ','s':'Ṡ','t':'Ṫ','u':'Ụ','v':'V','w':'Ẇ','x':'Ẋ',
+    'y':'Ẏ','z':'Ż',
+    'A':'Ä','B':'Ḃ','C':'Ċ','D':'Ḋ','E':'Ė','F':'Ḟ','G':'Ġ','H':'Ḣ',
+    'I':'İ','J':'J','K':'Ḱ','L':'Ŀ','M':'Ṁ','N':'Ṅ','O':'Ȯ','P':'Ṗ',
+    'Q':'Q','R':'Ṙ','S':'Ṡ','T':'Ṫ','U':'Ụ','V':'V','W':'Ẇ','X':'Ẋ',
+    'Y':'Ẏ','Z':'Ż',
+    '0':'Ⅰ','1':'Ⅱ','2':'Ⅲ','3':'Ⅳ','4':'Ⅴ','5':'Ⅵ','6':'Ⅶ','7':'Ⅷ','8':'Ⅸ','9':'Ⅹ'
+  };
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function zalgo(text) {
+  const up = ['\u030D','\u030E','\u0304','\u0305','\u033F','\u0311','\u0306','\u0310','\u0352','\u0357','\u0351','\u0307','\u0308','\u030A','\u0342','\u0343','\u0344','\u034A','\u034B','\u034C','\u0303','\u0302','\u030C','\u0350','\u0300','\u0301','\u030B','\u030F','\u0312','\u0313','\u0314','\u033D','\u0347','\u0348','\u0349','\u034D','\u034E'];
+  const mid = ['\u0315','\u031B','\u0340','\u0341','\u0358','\u0321','\u0322','\u0327','\u0328','\u0334','\u0335','\u0336','\u034F','\u031C','\u031D','\u031E','\u031F','\u0320','\u0324','\u0325','\u0326','\u0329','\u032A','\u032B','\u032C','\u032D','\u032E','\u032F','\u0330','\u0331'];
+  const down = ['\u0316','\u0317','\u0318','\u0319','\u031C','\u031D','\u031E','\u031F','\u0320','\u0324','\u0325','\u0326','\u0329','\u032A','\u032B','\u032C','\u032D','\u032E','\u032F','\u0330','\u0331','\u0332','\u0333','\u0339','\u033A','\u033B','\u033C','\u0345','\u0347','\u0348','\u0349','\u034D','\u034E','\u0353','\u0354','\u0355','\u0356','\u0359','\u035A','\u0323'];
+  return text.split('').map(c => {
+    let s = c;
+    for (let i = 0; i < 2; i++) s += up[Math.floor(Math.random()*up.length)];
+    for (let i = 0; i < 2; i++) s += mid[Math.floor(Math.random()*mid.length)];
+    for (let i = 0; i < 2; i++) s += down[Math.floor(Math.random()*down.length)];
+    return s;
+  }).join('');
+}
+
+function typewriter(text) {
+  const map = {
+    'a':'𝚊','b':'𝚋','c':'𝚌','d':'𝚍','e':'𝚎','f':'𝚏','g':'𝚐','h':'𝚑',
+    'i':'𝚒','j':'𝚓','k':'𝚔','l':'𝚕','m':'𝚖','n':'𝚗','o':'𝚘','p':'𝚙',
+    'q':'𝚚','r':'𝚛','s':'𝚜','t':'𝚝','u':'𝚞','v':'𝚟','w':'𝚠','x':'𝚡',
+    'y':'𝚢','z':'𝚣',
+    'A':'𝙰','B':'𝙱','C':'𝙲','D':'𝙳','E':'𝙴','F':'𝙵','G':'𝙶','H':'𝙷',
+    'I':'𝙸','J':'𝙹','K':'𝙺','L':'𝙻','M':'𝙼','N':'𝙽','O':'𝙾','P':'𝙿',
+    'Q':'𝚀','R':'𝚁','S':'𝚂','T':'𝚃','U':'𝚄','V':'𝚅','W':'𝚆','X':'𝚇',
+    'Y':'𝚈','Z':'𝚉',
+    ...digitMono
+  };
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function bubble(text) {
+  return text.split('').map(c => {
+    const code = c.charCodeAt(0);
+    if (code >= 65 && code <= 90) return String.fromCodePoint(0x1F150 + code - 65);
+    if (code >= 97 && code <= 122) return String.fromCodePoint(0x24D0 + code - 97);
+    if (digitCircled[c]) return digitCircled[c];
+    return c;
+  }).join('');
+}
+
+function parenthesized(text) {
+  return text.split('').map(c => {
+    const code = c.charCodeAt(0);
+    if (code >= 97 && code <= 122) return String.fromCodePoint(0x249C + code - 97);
+    if (code >= 65 && code <= 90) return String.fromCodePoint(0x249C + code - 65);
+    if (digitCircled[c]) return digitCircled[c];
+    return c;
+  }).join('');
+}
+
+function doubleUnderline(text) {
+  return text.split('').map(c => c + '\u0333').join('');
+}
+
+function dashed(text) {
+  return text.split('').map(c => c + '\u0335').join('');
+}
+
+function fancyBorders(text) {
+  return text.split('').map(c => {
+    const code = c.charCodeAt(0);
+    if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122) || (code >= 48 && code <= 57)) return '【' + c + '】';
+    return c;
+  }).join('');
+}
+
+function emojiStyle(text) {
+  return text.split('').map(c => {
+    const code = c.charCodeAt(0);
+    if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) return c + '✨';
+    if (code >= 48 && code <= 57) return c + '⭐';
+    return c;
+  }).join('');
+}
+
+function gothicBold(text) {
+  const map = {
+    'a':'𝖆','b':'𝖇','c':'𝖈','d':'𝖉','e':'𝖊','f':'𝖋','g':'𝖌','h':'𝖍',
+    'i':'𝖎','j':'𝖏','k':'𝖐','l':'𝖑','m':'𝖒','n':'𝖓','o':'𝖔','p':'𝖕',
+    'q':'𝖖','r':'𝖗','s':'𝖘','t':'𝖙','u':'𝖚','v':'𝖛','w':'𝖜','x':'𝖝',
+    'y':'𝖞','z':'𝖟',
+    'A':'𝕬','B':'𝕭','C':'𝕮','D':'𝕯','E':'𝕰','F':'𝕱','G':'𝕲','H':'𝕳',
+    'I':'𝕴','J':'𝕵','K':'𝕶','L':'𝕷','M':'𝕸','N':'𝕹','O':'𝕺','P':'𝕻',
+    'Q':'𝕼','R':'𝕽','S':'𝕾','T':'𝕿','U':'𝖀','V':'𝖁','W':'𝖂','X':'𝖃',
+    'Y':'𝖄','Z':'𝖅',
+    ...digitBold
+  };
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function mathBold(text) {
+  const map = {...buildMap(0x1D400, 0x1D41A), ...digitBold};
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function mathItalic(text) {
+  const map = {...buildMap(0x1D434, 0x1D44E)};
+  map['h'] = 'ℎ';
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function mathBoldItalic(text) {
+  const map = {...buildMap(0x1D468, 0x1D482), ...digitBold};
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function mathScript(text) {
+  const map = buildMap(0x1D49C, 0x1D4B6);
+  map['B'] = 'ℬ'; map['E'] = 'ℰ'; map['F'] = 'ℱ';
+  map['H'] = 'ℋ'; map['I'] = 'ℐ'; map['L'] = 'ℒ';
+  map['M'] = 'ℳ'; map['R'] = 'ℛ';
+  map['e'] = 'ℯ'; map['g'] = 'ℊ'; map['o'] = 'ℴ';
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function mathFraktur(text) {
+  const map = buildMap(0x1D504, 0x1D51E);
+  map['C'] = 'ℭ'; map['H'] = 'ℌ'; map['I'] = 'ℑ';
+  map['R'] = 'ℜ'; map['Z'] = 'ℨ';
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function mathDoubleBold(text) {
+  const map = {...buildMap(0x1D538, 0x1D552)};
+  map['C'] = 'ℂ'; map['H'] = 'ℍ'; map['N'] = 'ℕ';
+  map['P'] = 'ℙ'; map['Q'] = 'ℚ'; map['R'] = 'ℝ'; map['Z'] = 'ℤ';
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function mathSansBold(text) {
+  const map = {...buildMap(0x1D5D4, 0x1D5EE), ...digitSansBold};
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function mathSansItalic(text) {
+  const map = buildMap(0x1D608, 0x1D622);
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function mathSansBoldItalic(text) {
+  const map = {...buildMap(0x1D63C, 0x1D656), ...digitSansBold};
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+const boldMap = {...buildMap(0x1D400, 0x1D41A), ...digitBold};
+const italicMap = {...buildMap(0x1D434, 0x1D44E)};
+italicMap['h'] = 'ℎ';
+const scriptMap = buildMap(0x1D49C, 0x1D4B6);
+scriptMap['B'] = 'ℬ'; scriptMap['E'] = 'ℰ'; scriptMap['F'] = 'ℱ';
+scriptMap['H'] = 'ℋ'; scriptMap['I'] = 'ℐ'; scriptMap['L'] = 'ℒ';
+scriptMap['M'] = 'ℳ'; scriptMap['R'] = 'ℛ';
+scriptMap['e'] = 'ℯ'; scriptMap['g'] = 'ℊ'; scriptMap['o'] = 'ℴ';
+const frakturMap = buildMap(0x1D504, 0x1D51E);
+frakturMap['C'] = 'ℭ'; frakturMap['H'] = 'ℌ'; frakturMap['I'] = 'ℑ';
+frakturMap['R'] = 'ℜ'; frakturMap['Z'] = 'ℨ';
+const doubleMap = {...buildMap(0x1D538, 0x1D552)};
+doubleMap['C'] = 'ℂ'; doubleMap['H'] = 'ℍ'; doubleMap['N'] = 'ℕ';
+doubleMap['P'] = 'ℙ'; doubleMap['Q'] = 'ℚ'; doubleMap['R'] = 'ℝ'; doubleMap['Z'] = 'ℤ';
+const sansMap = buildMap(0x1D5A0, 0x1D5BA);
+const sansItalicMap = buildMap(0x1D608, 0x1D622);
+const monoMap = {...buildMap(0x1D670, 0x1D68A), ...digitMono};
+
+function transform(text, map) {
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function circled(text) {
+  return text.split('').map(c => {
+    const code = c.charCodeAt(0);
+    if (code >= 65 && code <= 90) return String.fromCodePoint(0x24B6 + code - 65);
+    if (code >= 97 && code <= 122) return String.fromCodePoint(0x24D0 + code - 97);
+    if (digitCircled[c]) return digitCircled[c];
+    return c;
+  }).join('');
+}
+
+function squared(text) {
+  return text.split('').map(c => {
+    const code = c.charCodeAt(0);
+    if (code >= 65 && code <= 90) return String.fromCodePoint(0x1F130 + code - 65);
+    if (digitSquared[c]) return digitSquared[c];
+    return c;
+  }).join('');
+}
+
+function fullwidth(text) {
+  return text.split('').map(c => {
+    const code = c.charCodeAt(0);
+    if (code === 32) return ' ';
+    if (code >= 33 && code <= 126) return String.fromCodePoint(0xFF01 + code - 33);
+    return c;
+  }).join('');
+}
+
+function smallCaps(text) {
+  const map = {
+    'a':'ᴀ','b':'ʙ','c':'ᴄ','d':'ᴅ','e':'ᴇ','f':'ꜰ','g':'ɢ','h':'ʜ',
+    'i':'ɪ','j':'ᴊ','k':'ᴋ','l':'ʟ','m':'ᴍ','n':'ɴ','o':'ᴏ','p':'ᴘ',
+    'q':'ǫ','r':'ʀ','s':'ꜱ','t':'ᴛ','u':'ᴜ','v':'ᴠ','w':'ᴡ','x':'x',
+    'y':'ʏ','z':'ᴢ',
+    ...digitBold
+  };
+  return text.split('').map(c => map[c] || c).join('');
+}
+
+function upsideDown(text) {
+  const map = {
+    'a':'ɐ','b':'q','c':'ɔ','d':'p','e':'ǝ','f':'ɟ','g':'ƃ','h':'ɥ',
+    'i':'ᴉ','j':'ɾ','k':'ʞ','l':'l','m':'ɯ','n':'u','o':'o','p':'d',
+    'q':'b','r':'ɹ','s':'s','t':'ʇ','u':'n','v':'ʌ','w':'ʍ','x':'x',
+    'y':'ʎ','z':'z',
+    'A':'∀','B':'q','C':'Ɔ','D':'p','E':'Ǝ','F':'Ⅎ','G':'⅁','H':'H',
+    'I':'I','J':'ɾ','K':'ʞ','L':'˥','M':'W','N':'N','O':'O','P':'Ԁ',
+    'Q':'Q','R':'ɹ','S':'S','T':'⊥','U':'∩','V':'Λ','W':'M','X':'X',
+    'Y':'⅄','Z':'Z',
+    '.':'˙',',':"'",'?':'¿','!':'¡',
+    '0':'0','1':'Ɩ','2':'ᄅ','3':'Ɛ','4':'ㄣ','5':'ϛ','6':'9','7':'ㄥ','8':'8','9':'6'
+  };
+  return text.split('').map(c => map[c] || c).reverse().join('');
+}
+
+function strikethrough(text) {
+  return text.split('').map(c => c + '\u0336').join('');
+}
+
+function underline(text) {
+  return text.split('').map(c => c + '\u0332').join('');
+}
+
+function wavy(text) {
+  return text.split('').map(c => c + '\u0303').join('');
+}
+
+function sparkle(text) {
+  return text.split('').map(c => c + '\u0333').join('');
+}
+
+// 50 Fronts
+const fronts = [
+  { name: 'Bold', fn: t => transform(t, boldMap) },
+  { name: 'Italic', fn: t => transform(t, italicMap) },
+  { name: 'Old English / Medieval', fn: t => transform(t, oldEnglishMap) },
+  { name: 'Script / Cursive', fn: t => transform(t, scriptMap) },
+  { name: 'Bubble Letters', fn: hearts },
+  { name: 'Fraktur (Gothic)', fn: t => transform(t, frakturMap) },
+  { name: 'Tiny / Superscript', fn: t => transform(t, tinyMap) },
+  { name: 'Double-Struck', fn: t => transform(t, doubleMap) },
+  { name: 'Hearts Decoration', fn: hearts },
+  { name: 'Stars Decoration', fn: stars },
+  { name: 'Sans-Serif Italic', fn: t => transform(t, sansItalicMap) },
+  { name: 'Subscript', fn: t => transform(t, subMap) },
+  { name: 'Monospace', fn: t => transform(t, monoMap) },
+  { name: 'Circled', fn: circled },
+  { name: 'Wide / Spaced', fn: wide },
+  { name: 'Squared', fn: squared },
+  { name: 'Inverted (Mirror)', fn: inverted },
+  { name: 'Fullwidth', fn: fullwidth },
+  { name: 'Dotted Above', fn: dotted },
+  { name: 'Small Caps', fn: smallCaps },
+  { name: 'Upside Down', fn: upsideDown },
+  { name: 'Strikethrough', fn: strikethrough },
+  { name: 'Underline', fn: underline },
+  { name: 'Wavy', fn: wavy },
+  { name: 'Sparkle', fn: sparkle },
+  { name: 'Crosshatch', fn: crosshatch },
+  { name: 'Arrow Style', fn: arrows },
+  { name: 'Roman / Dotted', fn: roman },
+  { name: 'Zalgo / Glitch', fn: zalgo },
+  { name: 'Cyber / Tech', fn: typewriter },
+  { name: 'Negative Circled', fn: bubble },
+  { name: 'Parenthesized', fn: parenthesized },
+  { name: 'Double Underline', fn: doubleUnderline },
+  { name: 'Dashed', fn: dashed },
+  { name: 'Fancy Borders', fn: fancyBorders },
+  { name: 'Emoji Style', fn: emojiStyle },
+  { name: 'Gothic Bold', fn: gothicBold },
+  { name: 'Math Bold', fn: mathBold },
+  { name: 'Math Italic', fn: mathItalic },
+  { name: 'Math Bold Italic', fn: mathBoldItalic },
+  { name: 'Math Script', fn: mathScript },
+  { name: 'Math Fraktur', fn: mathFraktur },
+  { name: 'Math Double Bold', fn: mathDoubleBold },
+  { name: 'Math Sans Bold', fn: mathSansBold },
+  { name: 'Math Sans Italic', fn: mathSansItalic },
+  { name: 'Math Sans Bold Italic', fn: mathSansBoldItalic }
+];
+
+// Build UI
+const grid = document.getElementById('frontsGrid');
+const fragment = document.createDocumentFragment();
+fronts.forEach((f, i) => {
+  const card = document.createElement('div');
+  card.className = 'front-card';
+  card.innerHTML = `
+    <div class="front-header">
+      <div class="front-number">${i+1}</div>
+      <input type="text" class="front-name-input" value="${f.name}" placeholder="Type front name">
+    </div>
+    <div class="front-preview" id="preview-${i}">Your text will appear here...</div>
+    <button class="copy-btn" onclick="copyText(${i}, event)">📋 COPY</button>
+  `;
+  fragment.appendChild(card);
+});
+grid.appendChild(fragment);
+
+const transformed = new Array(fronts.length).fill('');
+
+let debounceTimer;
+function applyAll() {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => {
+    const text = document.getElementById('mainInput').value;
+    if (!text) {
+      fronts.forEach((_, i) => {
+        document.getElementById(`preview-${i}`).textContent = 'Your text will appear here...';
+        transformed[i] = '';
+      });
+      return;
+    }
+    fronts.forEach((f, i) => {
+      const result = f.fn(text);
+      transformed[i] = result;
+      document.getElementById(`preview-${i}`).textContent = result;
+    });
+  }, 100);
+}
+
+function clearAll() {
+  document.getElementById('mainInput').value = '';
+  applyAll();
+}
+
+function copyText(i, e) {
+  const text = transformed[i];
+  if (!text) return;
+  const btn = e.target;
+  const original = btn.textContent;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✅ COPIED!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = original; btn.classList.remove('copied'); }, 1500);
+    }).catch(() => fallbackCopy(text, btn, original));
+  } else {
+    fallbackCopy(text, btn, original);
+  }
+}
+
+function fallbackCopy(text, btn, original) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch(e){}
+  document.body.removeChild(ta);
+  btn.textContent = '✅ COPIED!';
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = original; btn.classList.remove('copied'); }, 1500);
+}
+
+document.getElementById('mainInput').addEventListener('input', applyAll);
+</script>
+</body>
+</html>
